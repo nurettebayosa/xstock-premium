@@ -15,7 +15,7 @@ th{font-size:12px;font-weight:600;color:var(--mute);border-bottom:1px solid var(
 td:first-child,th:first-child{text-align:left}tbody tr{border-top:1px solid var(--line);cursor:pointer}tbody tr:hover,tbody tr.sel{background:#1c2128}
 .tk{display:flex;gap:10px;align-items:center}.tk img{width:24px;height:24px;border-radius:50%}.tk small{color:var(--mute);display:block;font-size:12px}
 .up{color:var(--up)}.down{color:var(--down)}.naive{color:var(--mute);text-decoration:line-through}.sig{color:var(--mute);font-size:13px;text-align:left;white-space:normal;min-width:220px}
-.num{font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}.prem{font-weight:600}td small{color:var(--mute);display:block;font-size:11px}
 section{margin-top:28px}h2{font-size:17px;margin:0 0 8px}
 .chart{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:14px}
 svg{width:100%;height:240px;display:block}.legend{display:flex;gap:16px;color:var(--mute);font-size:12px;margin-top:6px}
@@ -27,8 +27,8 @@ a{color:var(--accent)}footer{margin-top:36px;color:var(--mute);font-size:13px}
 <p class="lede">How far each tokenized stock on Solana trades from the share it stands for. Prices are corrected for the
 dividend multiplier stored onchain in the token itself, so the premium you see is the real one.</p>
 <div class="bar"><span class="pill" id="sess">loading</span><span id="upd"></span><span id="src"></span></div>
-<div class="wrap"><table><thead><tr><th>Token</th><th>Onchain</th><th>Multiplier</th><th>Fair value</th><th>Stock</th>
-<th>Premium</th><th>Naive</th><th>Pool liquidity</th><th>What it means</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="wrap"><table><thead><tr><th>Token</th><th>Premium</th><th>Onchain</th><th>Fair value</th><th>Stock</th><th>Multiplier</th>
+<th>Naive</th><th>Pool liquidity</th><th class="sig">What it means</th></tr></thead><tbody id="rows"></tbody></table></div>
 <section><h2 id="htitle">Premium over the last 7 days</h2><div class="chart"><svg id="chart" viewBox="0 0 1000 240" preserveAspectRatio="none"></svg>
 <div class="legend"><span><i class="sw" style="background:var(--accent)"></i>stock trading (regular, pre or post market)</span>
 <span><i class="sw" style="background:#5a6470"></i>stock closed: drift from the last close</span></div></div></section>
@@ -56,8 +56,8 @@ async function load(){
   $("#src").textContent="prices: "+d.price_source;
   $("#rows").innerHTML=d.rows.map(r=>{const nx=r.next_multiplier?`<small>next ${r.next_multiplier.multiplier.toFixed(5)} on ${new Date(r.next_multiplier.effective_at*1000).toLocaleDateString()}</small>`:"";
    return `<tr data-s="${esc(r.symbol)}" class="${r.symbol===sel?"sel":""}"><td><div class="tk">${r.image?`<img src="${esc(r.image)}" alt="">`:""}<div>${esc(r.symbol)}<small>${esc(r.ticker)}</small></div></div></td>
-   <td class="num">${usd(r.onchain_price)}</td><td class="num">${r.multiplier.toFixed(5)}${nx}</td><td class="num">${usd(r.fair_price)}</td>
-   <td class="num">${usd(r.ref_price)}</td><td class="num ${r.premium_pct>0?"up":"down"}">${pct(r.premium_pct)}</td>
+   <td class="num prem ${r.premium_pct>0?"up":"down"}">${pct(r.premium_pct)}</td><td class="num">${usd(r.onchain_price)}</td><td class="num">${usd(r.fair_price)}</td>
+   <td class="num">${usd(r.ref_price)}</td><td class="num">${r.multiplier.toFixed(5)}${nx}</td>
    <td class="num naive">${r.multiplier!==1?pct(r.naive_premium_pct):""}</td><td class="num">${big(r.liquidity_usd||0)}</td><td class="sig">${esc(r.signal)}</td></tr>`}).join("");
   document.querySelectorAll("#rows tr").forEach(tr=>tr.onclick=()=>{sel=tr.dataset.s;document.querySelectorAll("#rows tr").forEach(t=>t.classList.toggle("sel",t===tr));chart()});
   }catch(e){$("#sess").textContent="could not load, retrying"}
@@ -66,10 +66,10 @@ async function chart(){
   $("#htitle").textContent=sel+" premium over the last 7 days";const svg=$("#chart");svg.innerHTML="";
   let d;try{d=await (await fetch("/api/history/"+encodeURIComponent(sel))).json()}catch(e){return}
   const p=d.points||[];if(!p.length)return;const ys=p.map(q=>q.premium_pct);
-  let lo=Math.min(...ys,-.5),hi=Math.max(...ys,.5);const W=1000,H=240,pad=20;
-  const x=i=>i/(p.length-1)*W,y=v=>pad+(hi-v)/(hi-lo)*(H-2*pad);let g="";
-  for(const v of [hi,0,lo].map(v=>Math.round(v*100)/100)){g+=`<line x1="0" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#252b33" ${v===0?"":'stroke-dasharray="4 6"'}/><text x="4" y="${y(v)-4}" fill="#8b939e" font-size="12">${v>0?"+":""}${v.toFixed(2)}%</text>`}
-  const w=W/p.length+.5;p.forEach((q,i)=>{const y0=y(0),y1=y(q.premium_pct);g+=`<rect x="${x(i)-w/2}" y="${Math.min(y0,y1)}" width="${w}" height="${Math.max(1,Math.abs(y1-y0))}" fill="${q.live?"#e2b35a":"#5a6470"}"/>`});
+  let lo=Math.min(...ys,-.5),hi=Math.max(...ys,.5);const W=Math.max(320,Math.round(svg.getBoundingClientRect().width)),H=240,pad=20,L=64;svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const x=i=>L+i/(p.length-1)*(W-L-6),y=v=>pad+(hi-v)/(hi-lo)*(H-2*pad);let g="";
+  for(const v of [hi,0,lo].map(v=>Math.round(v*100)/100)){g+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#252b33" ${v===0?"":'stroke-dasharray="4 6"'}/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" fill="#8b939e" font-size="12">${v>0?"+":""}${v.toFixed(2)}%</text>`}
+  const w=(W-L)/p.length+.5;p.forEach((q,i)=>{const y0=y(0),y1=y(q.premium_pct);g+=`<rect x="${x(i)-w/2}" y="${Math.min(y0,y1)}" width="${w}" height="${Math.max(1,Math.abs(y1-y0))}" fill="${q.live?"#e2b35a":"#5a6470"}"/>`});
   svg.innerHTML=g;
 }
 load().then(chart);setInterval(load,30000);
