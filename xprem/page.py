@@ -58,7 +58,7 @@ async function load(){
    return `<tr data-s="${esc(r.symbol)}" class="${r.symbol===sel?"sel":""}"><td><div class="tk">${r.image?`<img src="${esc(r.image)}" alt="">`:""}<div>${esc(r.symbol)}<small>${esc(r.ticker)}</small></div></div></td>
    <td class="num prem ${r.premium_pct>0?"up":"down"}">${pct(r.premium_pct)}</td><td class="num">${usd(r.onchain_price)}</td><td class="num">${usd(r.fair_price)}</td>
    <td class="num">${usd(r.ref_price)}</td><td class="num">${r.multiplier.toFixed(5)}${nx}</td>
-   <td class="num naive">${r.multiplier!==1?pct(r.naive_premium_pct):""}</td><td class="num">${big(r.liquidity_usd||0)}</td><td class="sig">${esc(r.signal)}</td></tr>`}).join("");
+   <td class="num naive">${r.multiplier!==1?pct(r.naive_premium_pct):""}</td><td class="num">${big(r.liquidity_usd||0)}<small><a href="https://jup.ag/swap/USDC-${esc(r.mint)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">trade on Jupiter</a> · <a href="${esc(r.pool_url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">pools</a></small></td><td class="sig">${esc(r.signal)}</td></tr>`}).join("");
   document.querySelectorAll("#rows tr").forEach(tr=>tr.onclick=()=>{sel=tr.dataset.s;document.querySelectorAll("#rows tr").forEach(t=>t.classList.toggle("sel",t===tr));chart()});
   }catch(e){$("#sess").textContent="could not load, retrying"}
 }
