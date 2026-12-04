@@ -35,7 +35,7 @@ dividend multiplier stored onchain in the token itself, so the premium you see i
 <section><h2>Why the multiplier matters</h2><p class="note">xStocks reinvest dividends by raising a
 <code>scaledUiAmountConfig</code> multiplier on the Token-2022 mint, so one token unit is worth slightly more than one share
 and the gap grows each time a dividend is paid. Comparing the token price to the share price directly shows a premium that
-is not there: SPYx looks almost <b>1% rich</b> that way, but against <b>share price × multiplier</b> it sits within a few
+is not there: SPYx can look close to <b>1% rich</b> that way, but against <b>share price × multiplier</b> it sits within a few
 basis points. The multiplier also changes on a schedule (<code>newMultiplier</code> takes over at
 <code>newMultiplierEffectiveTimestamp</code>), and this page switches to the new value at that exact second.</p>
 <p class="note">Sources: onchain prices and hourly pool candles from the CoinGecko onchain API, multipliers read straight from
